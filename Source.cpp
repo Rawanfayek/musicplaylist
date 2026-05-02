@@ -3,6 +3,7 @@
 #include <fstream>              //this library let us read and write files
 #include <ctime>               //this library let us use time
 using namespace std;
+int mode = 3; // 1 = Queue  // 2 = Stack // 3 = Linked List (original behavior)
 struct Song {
     string title;
     string artist;
@@ -68,33 +69,53 @@ Playlist* selectPlaylist()    // this function is for selecting a playlist to pe
     cout << "Playlist not found!\n";
     return nullptr;
 }
-void addSong(Playlist* playlist)    // this function is for adding a new song to the end of the playlist (it will ask the user for the song details and then add it to the end of the list of songs in the playlist)
+void addSong(Playlist* playlist)
 {
-    if(playlist=nullptr)
+    if (playlist == nullptr)
     {
-        cout<<"error:playlist doesn't exist.\n";
+        cout << "error:playlist doesn't exist.\n";
         return;
     }
+
     string title, artist;
     float duration;
     int rating;
+
     cout << "Enter song title: ";
     getline(cin, title);
+
     cout << "Enter artist name: ";
     getline(cin, artist);
+
     cout << "Enter duration (in minutes): ";
     cin >> duration;
-    while(duration<=0)
-        {
-            cout<<"invalid duration.enter again:";
-            cin>>duration
-        }
+    while (duration <= 0)
+    {
+        cout << "invalid duration.enter again:";
+        cin >> duration;
+    }
+
     do {
-        cout<<"Enter rating (1 to 5): ";
-    cin >> rating;
-    }while(rating<1 || rating >5);
+        cout << "Enter rating (1 to 5): ";
+        cin >> rating;
+    } while (rating < 1 || rating > 5);
+
     cin.ignore();
+
     Song* newSong = new Song{ title, artist, duration, rating, nullptr };
+
+    // ================= STACK MODE =================
+    if (mode == 2)
+    {
+        newSong->next = playlist->headSong;
+        playlist->headSong = newSong;
+        playlist->songCount++;
+
+        cout << "Pushed to stack.\n";
+        return;
+    }
+
+    // ================= QUEUE + LINKED LIST =================
     if (playlist->headSong == nullptr)
     {
         playlist->headSong = newSong;
@@ -190,30 +211,83 @@ void displaySongs(Playlist* playlist)  // this function is for printing the deta
         i++;
     }
 }
-void bubbleSort(Playlist* playlist)  // this function is for sorting the songs in the playlist based on their rating using bubble sort algorithm
+void swapSongs(Song* a, Song* b)
 {
-    if (playlist->headSong == nullptr)
+    swap(a->title, b->title);
+    swap(a->artist, b->artist);
+    swap(a->duration, b->duration);
+    swap(a->rating, b->rating);
+}
+
+Song* getTail(Song* cur)
+{
+    while (cur != nullptr && cur->next != nullptr)
+        cur = cur->next;
+    return cur;
+}
+
+Song* partition(Song* head, Song* end)
+{
+    int pivot = end->rating;
+    Song* i = head;
+
+    for (Song* j = head; j != end; j = j->next)
+    {
+        if (j->rating > pivot)   // descending order
+        {
+            swapSongs(i, j);
+            i = i->next;
+        }
+    }
+
+    swapSongs(i, end);
+    return i;
+}
+
+void quickSortRec(Song* head, Song* end)
+{
+    if (head == nullptr || head == end || head == end->next)
         return;
 
-    Song* i = playlist->headSong;
+    Song* pivot = partition(head, end);
 
-    while (i != nullptr)
+    quickSortRec(head, pivot);
+    quickSortRec(pivot->next, end);
+}
+
+void quickSort(Playlist* playlist)
+{
+    Song* tail = getTail(playlist->headSong);
+    quickSortRec(playlist->headSong, tail);
+}
+void heapify(Song arr[], int n, int i)
+{
+    int largest = i;
+    int left = 2*i + 1;
+    int right = 2*i + 2;
+
+    if (left < n && arr[left].rating > arr[largest].rating)
+        largest = left;
+
+    if (right < n && arr[right].rating > arr[largest].rating)
+        largest = right;
+
+    if (largest != i)
     {
-        Song* j = i->next;
+        swap(arr[i], arr[largest]);
+        heapify(arr, n, largest);
+    }
+}
 
-        while (j != nullptr)
-        {
-            if (i->rating < j->rating)
-            {
-                // swap data only
-                swap(i->title, j->title);
-                swap(i->artist, j->artist);
-                swap(i->duration, j->duration);
-                swap(i->rating, j->rating);
-            }
-            j = j->next;
-        }
-        i = i->next;
+void simpleHeapSort(Song arr[], int n)
+{
+    for (int i = n/2 - 1; i >= 0; i--)
+        heapify(arr, n, i);
+
+    for (int i = n-1; i >= 0; i--)
+    {
+        swap(arr[0], arr[i]);
+        heapify(arr, i, 0);
     }
 }
 void insertionSort(Playlist* playlist)   // this function is for sorting the songs in the playlist based on their rating using insertion sort algorithm
@@ -291,32 +365,47 @@ Playlist* searchPlaylist()   // this function is for searching for a playlist by
     cout << "Playlist not found\n";
     return nullptr;
 }
-void deleteSong(Playlist* playlist)  // this function is for deleting a song from the playlist by its title (it will ask the user for the song title and then delete it from the list of songs in the playlist if found)
+void deleteSong(Playlist* playlist)
 {
+    if (playlist == nullptr || playlist->headSong == nullptr)
+    {
+        cout << "Playlist is empty.\n";
+        return;
+    }
+
+    // ================= STACK / QUEUE =================
+    if (mode == 1 || mode == 2)
+    {
+        Song* temp = playlist->headSong;
+        playlist->headSong = temp->next;
+
+        if (mode == 1)
+            cout << "Dequeued: " << temp->title << endl;
+        else
+            cout << "Popped: " << temp->title << endl;
+
+        delete temp;
+        playlist->songCount--;
+        return;
+    }
+
+    // ================= LINKED LIST MODE =================
     string title;
     cout << "Enter song title to delete: ";
     getline(cin, title);
 
-    if (playlist->headSong == nullptr)
-    {
-        cout << "Playlist is empty\n";
-        return;
-    }
-
     Song* temp = playlist->headSong;
     Song* prev = nullptr;
 
-    // delete first song
     if (temp->title == title)
     {
         playlist->headSong = temp->next;
         delete temp;
         playlist->songCount--;
-        cout << "Song deleted successfully\n";
+        cout << "Deleted successfully.\n";
         return;
     }
 
-    // search in rest
     while (temp != nullptr && temp->title != title)
     {
         prev = temp;
@@ -325,7 +414,7 @@ void deleteSong(Playlist* playlist)  // this function is for deleting a song fro
 
     if (temp == nullptr)
     {
-        cout << "Song not found\n";
+        cout << "Song not found.\n";
         return;
     }
 
@@ -333,8 +422,7 @@ void deleteSong(Playlist* playlist)  // this function is for deleting a song fro
     delete temp;
     playlist->songCount--;
 
-    cout << "Song deleted successfully\n";
-}
+    cout << "Deleted successfully.\n";
 void deletePlaylist()    // this function is for deleting a playlist by its name 
 {
     string name;
