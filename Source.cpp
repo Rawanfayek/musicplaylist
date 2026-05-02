@@ -70,6 +70,11 @@ Playlist* selectPlaylist()    // this function is for selecting a playlist to pe
 }
 void addSong(Playlist* playlist)    // this function is for adding a new song to the end of the playlist (it will ask the user for the song details and then add it to the end of the list of songs in the playlist)
 {
+    if(playlist=nullptr)
+    {
+        cout<<"error:playlist doesn't exist.\n";
+        return;
+    }
     string title, artist;
     float duration;
     int rating;
@@ -79,8 +84,15 @@ void addSong(Playlist* playlist)    // this function is for adding a new song to
     getline(cin, artist);
     cout << "Enter duration (in minutes): ";
     cin >> duration;
-    cout << "Enter rating (1 to 5): ";
+    while(duration<=0)
+        {
+            cout<<"invalid duration.enter again:";
+            cin>>duration
+        }
+    do {
+        cout<<"Enter rating (1 to 5): ";
     cin >> rating;
+    }while(rating<1 || rating >5);
     cin.ignore();
     Song* newSong = new Song{ title, artist, duration, rating, nullptr };
     if (playlist->headSong == nullptr)
@@ -101,6 +113,10 @@ void addSong(Playlist* playlist)    // this function is for adding a new song to
 }
 void insertSong(Playlist* playlist)    // this function is for inserting a new song at a specific position in the playlist 
 {
+    if(playlist==nullptr)
+    {
+        cout<<"playlist doesn't exist.\n";
+    }
     string title, artist;
     float duration;
     int rating, position;
@@ -110,8 +126,17 @@ void insertSong(Playlist* playlist)    // this function is for inserting a new s
     getline(cin, artist);
     cout << "Enter duration (in minutes): ";
     cin >> duration;
+    while (duration<=0)
+        {
+            cout<<"invalid duration.enter again:";
+            cin>>duration;
+        }
+    do
+        {
     cout << "Enter rating (1 to 5): ";
     cin >> rating;
+        }while(rating<1 || rating>5);
+    
     cout << "Enter position to insert (0 for beginning): ";
     cin >> position;
     cin.ignore();
