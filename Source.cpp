@@ -134,9 +134,9 @@ void addSong(Playlist* playlist)
 }
 void insertSong(Playlist* playlist)    // this function is for inserting a new song at a specific position in the playlist 
 {
-    if(playlist==nullptr)
+    if (playlist == nullptr)
     {
-        cout<<"playlist doesn't exist.\n";
+        cout << "playlist doesn't exist.\n";
     }
     string title, artist;
     float duration;
@@ -147,17 +147,17 @@ void insertSong(Playlist* playlist)    // this function is for inserting a new s
     getline(cin, artist);
     cout << "Enter duration (in minutes): ";
     cin >> duration;
-    while (duration<=0)
-        {
-            cout<<"invalid duration.enter again:";
-            cin>>duration;
-        }
+    while (duration <= 0)
+    {
+        cout << "invalid duration.enter again:";
+        cin >> duration;
+    }
     do
-        {
-    cout << "Enter rating (1 to 5): ";
-    cin >> rating;
-        }while(rating<1 || rating>5);
-    
+    {
+        cout << "Enter rating (1 to 5): ";
+        cin >> rating;
+    } while (rating < 1 || rating>5);
+
     cout << "Enter position to insert (0 for beginning): ";
     cin >> position;
     cin.ignore();
@@ -263,8 +263,8 @@ void quickSort(Playlist* playlist)
 void heapify(Song arr[], int n, int i)
 {
     int largest = i;
-    int left = 2*i + 1;
-    int right = 2*i + 2;
+    int left = 2 * i + 1;
+    int right = 2 * i + 2;
 
     if (left < n && arr[left].rating > arr[largest].rating)
         largest = left;
@@ -281,14 +281,42 @@ void heapify(Song arr[], int n, int i)
 
 void simpleHeapSort(Song arr[], int n)
 {
-    for (int i = n/2 - 1; i >= 0; i--)
+    for (int i = n / 2 - 1; i >= 0; i--)
         heapify(arr, n, i);
 
-    for (int i = n-1; i >= 0; i--)
+    for (int i = n - 1; i >= 0; i--)
     {
         swap(arr[0], arr[i]);
         heapify(arr, i, 0);
     }
+}
+void heapSort(Playlist* playlist)
+{
+    int n = playlist->songCount;
+    if (n <= 1) return;
+
+    Song* temp = playlist->headSong;
+    Song* arr = new Song[n];
+
+    for (int i = 0; i < n; i++)
+    {
+        arr[i] = *temp;
+        temp = temp->next;
+    }
+
+    simpleHeapSort(arr, n);
+
+    temp = playlist->headSong;
+    for (int i = 0; i < n; i++)
+    {
+        temp->title = arr[i].title;
+        temp->artist = arr[i].artist;
+        temp->duration = arr[i].duration;
+        temp->rating = arr[i].rating;
+        temp = temp->next;
+    }
+
+    delete[] arr;
 }
 void insertionSort(Playlist* playlist)   // this function is for sorting the songs in the playlist based on their rating using insertion sort algorithm
 {
@@ -423,25 +451,54 @@ void deleteSong(Playlist* playlist)
     playlist->songCount--;
 
     cout << "Deleted successfully.\n";
-void deletePlaylist()    // this function is for deleting a playlist by its name 
-{
-    string name;
-    cout << "Enter playlist name to delete: ";
-    getline(cin, name);
-
-    if (headPlaylist == nullptr)
+}
+    void deletePlaylist()    // this function is for deleting a playlist by its name 
     {
-        cout << "No playlists available\n";
-        return;
-    }
+        string name;
+        cout << "Enter playlist name to delete: ";
+        getline(cin, name);
 
-    Playlist* temp = headPlaylist;
-    Playlist* prev = nullptr;
+        if (headPlaylist == nullptr)
+        {
+            cout << "No playlists available\n";
+            return;
+        }
 
-    // delete first playlist
-    if (temp->name == name)
-    {
-        headPlaylist = temp->next;
+        Playlist* temp = headPlaylist;
+        Playlist* prev = nullptr;
+
+        // delete first playlist
+        if (temp->name == name)
+        {
+            headPlaylist = temp->next;
+
+            Song* songTemp = temp->headSong;
+            while (songTemp != nullptr)
+            {
+                Song* toDelete = songTemp;
+                songTemp = songTemp->next;
+                delete toDelete;
+            }
+
+            delete temp;
+            cout << "Playlist deleted successfully\n";
+            return;
+        }
+
+        // search rest
+        while (temp != nullptr && temp->name != name)
+        {
+            prev = temp;
+            temp = temp->next;
+        }
+
+        if (temp == nullptr)
+        {
+            cout << "Playlist not found\n";
+            return;
+        }
+
+        prev->next = temp->next;
 
         Song* songTemp = temp->headSong;
         while (songTemp != nullptr)
@@ -453,215 +510,189 @@ void deletePlaylist()    // this function is for deleting a playlist by its name
 
         delete temp;
         cout << "Playlist deleted successfully\n";
-        return;
+    }
+    bool exists(Playlist * head, string name) {
+        while (head != NULL) {
+            if (head->name == name)
+                return true;
+            head = head->next;
+        }
+        return false;
     }
 
-    // search rest
-    while (temp != nullptr && temp->name != name)
-    {
-        prev = temp;
-        temp = temp->next;
-    }
-
-    if (temp == nullptr)
-    {
-        cout << "Playlist not found\n";
-        return;
-    }
-
-    prev->next = temp->next;
-
-    Song* songTemp = temp->headSong;
-    while (songTemp != nullptr)
-    {
-        Song* toDelete = songTemp;
-        songTemp = songTemp->next;
-        delete toDelete;
-    }
-
-    delete temp;
-    cout << "Playlist deleted successfully\n";
-}
-bool exists(Playlist* head, string name) {
-    while (head != NULL) {
-        if (head->name == name)
-            return true;
-        head = head->next;
-    }
-    return false;
-}
-
-void renamePlaylist(Playlist* head, string oldName, string newName) {
-    if (exists(head, newName)) {
-        cout << "Name already exists.\n";
-        return;
-    }
-
-    Playlist* temp = head;
-
-    while (temp != NULL) {
-        if (temp->name == oldName) {
-            temp->name = newName;
-            cout << "Renamed successfully.\n";
+    void renamePlaylist(Playlist * head, string oldName, string newName) {
+        if (exists(head, newName)) {
+            cout << "Name already exists.\n";
             return;
         }
-        temp = temp->next;
+
+        Playlist* temp = head;
+
+        while (temp != NULL) {
+            if (temp->name == oldName) {
+                temp->name = newName;
+                cout << "Renamed successfully.\n";
+                return;
+            }
+            temp = temp->next;
+        }
+
+        cout << "Playlist not found.\n";
     }
 
-    cout << "Playlist not found.\n";
-}
+    void savePlaylists(Playlist * head) {
+        ofstream file("playlists.txt"); // open file for writing
 
-void savePlaylists(Playlist* head) {
-    ofstream file("playlists.txt"); // open file for writing
+        if (!file) {
+            cout << "Error opening file.\n";
+            return;
+        }
 
-    if (!file) {
-        cout << "Error opening file.\n";
-        return;
+        Playlist* temp = head;
+
+        while (temp != NULL) {
+            file << temp->name << endl; // write each playlist name
+            temp = temp->next;
+        }
+
+        file.close(); // close file
+        cout << "Playlists saved successfully.\n";
     }
+    int main()
+    {
+        int choice;
+        cout << "Create your first playlist.\n";
+        createPlaylist();
 
-    Playlist* temp = head;
+        string answer;
+        string edit;
 
-    while (temp != NULL) {
-        file << temp->name << endl; // write each playlist name
-        temp = temp->next;
-    }
+        do {
+            do {
 
-    file.close(); // close file
-    cout << "Playlists saved successfully.\n";
-}
-int main()
-{
-    int choice;
-    cout << "Create your first playlist.\n";
-    createPlaylist();
+                Playlist* p = nullptr;
+                cout << "\n===== SONGS MENU =====\n";
+                cout << "1. Add Song\n";
+                cout << "2. Insert Song\n";
+                cout << "3. Display Songs\n";
+                cout << "4. Sort Songs\n";
+                cout << "5. Search Song\n";
+                cout << "6. Delete Song\n";
+                cout << "7. Exit to Playlist Menu\n";
 
-    string answer;
-    string edit;
 
-    do {
+                do {
+                    cout << "\n>>Enter choice: ";
+                    cin >> choice;
+                    cin.ignore();
+
+                    if (choice >= 1 && choice <= 6) {
+                        p = selectPlaylist();
+
+                        if (!p) continue;
+
+                        if (choice == 1) {
+                            addSong(p);
+                        }
+                        else if (choice == 2) {
+                            insertSong(p);
+                        }
+                        else if (choice == 3) {
+                            displaySongs(p);
+                        }
+                        else if (choice == 4) {
+                            int s;
+                            cout << "1. Quick Sort\n";
+                            cout << "2. Heap Sort\n";
+                            cout << "3. Insertion Sort\n";
+                            cin >> s;
+                            cin.ignore();
+
+                            if (s == 1)
+                                quickSort(p);
+                            else if (s == 2)
+                                heapSort(p);   // or simpleHeapSort wrapper
+                            else
+                                insertionSort(p);
+                            cout << "Sorted successfully!\n";
+                        }
+                        else if (choice == 5) {
+                            searchSong(p);
+                        }
+                        else if (choice == 6) {
+                            deleteSong(p);
+                        }
+                    }
+                } while (choice != 7);
+
+                cout << "\nDo you want to create another playlist? (yes/no): ";
+                getline(cin, answer);
+
+                if (answer == "yes" || answer == "YES") {
+                    createPlaylist();
+                }
+
+            } while (answer == "yes" || answer == "YES");
+            cout << "Do you want to edit a playlist? (yes/no)\n";
+            getline(cin, edit);
+        } while (edit == "yes" || edit == "Yes");
+        // =======================
+        // UI 2 ? PLAYLIST MENU
+        // =======================
+        cout << "\n===== PLAYLIST MENU =====\n";
+        cout << "1. Show Playlists\n";
+        cout << "2. Search Playlist\n";
+        cout << "3. Delete Playlist\n";
+        cout << "4. Rename Playlist\n";
+        cout << "5. Save Playlists\n";
+        cout << "6. Exit\n";
         do {
 
-            Playlist* p = nullptr;
-            cout << "\n===== SONGS MENU =====\n";
-            cout << "1. Add Song\n";
-            cout << "2. Insert Song\n";
-            cout << "3. Display Songs\n";
-            cout << "4. Sort Songs\n";
-            cout << "5. Search Song\n";
-            cout << "6. Delete Song\n";
-            cout << "7. Exit to Playlist Menu\n";
+            cout << "\n>>Enter choice: ";
 
+            cin >> choice;
+            cin.ignore();
 
-            do {
-                cout << "\n>>Enter choice: ";
-                cin >> choice;
-                cin.ignore();
+            if (choice == 1) {
+                Playlist* temp = headPlaylist;
 
-                if (choice >= 1 && choice <= 6) {
-                    p = selectPlaylist();
-
-                    if (!p) continue;
-
-                    if (choice == 1) {
-                        addSong(p);
-                    }
-                    else if (choice == 2) {
-                        insertSong(p);
-                    }
-                    else if (choice == 3) {
-                        displaySongs(p);
-                    }
-                    else if (choice == 4) {
-                        int s;
-                        cout << "1. Bubble Sort\n";
-                        cout << "2. Insertion Sort\n";
-                        cin >> s;
-                        cin.ignore();
-
-                        if (s == 1)
-                            bubbleSort(p);
-                        else
-                            insertionSort(p);
-
-                        cout << "Sorted successfully!\n";
-                    }
-                    else if (choice == 5) {
-                        searchSong(p);
-                    }
-                    else if (choice == 6) {
-                        deleteSong(p);
+                if (temp == nullptr) {
+                    cout << "No playlists available\n";
+                }
+                else {
+                    cout << "\nPlaylists:\n";
+                    while (temp != nullptr) {
+                        cout << "- " << temp->name
+                            << " (" << temp->songCount << " songs)\n";
+                        temp = temp->next;
                     }
                 }
-            } while (choice != 7);
-
-            cout << "\nDo you want to create another playlist? (yes/no): ";
-            getline(cin, answer);
-
-            if (answer == "yes" || answer == "YES") {
-                createPlaylist();
             }
-
-        } while (answer == "yes" || answer == "YES");
-        cout << "Do you want to edit a playlist? (yes/no)\n";
-        getline(cin, edit);
-    } while (edit == "yes" || edit == "Yes");
-    // =======================
-    // UI 2 ? PLAYLIST MENU
-    // =======================
-    cout << "\n===== PLAYLIST MENU =====\n";
-    cout << "1. Show Playlists\n";
-    cout << "2. Search Playlist\n";
-    cout << "3. Delete Playlist\n";
-    cout << "4. Rename Playlist\n";
-    cout << "5. Save Playlists\n";
-    cout << "6. Exit\n";
-    do {
-
-        cout << "\n>>Enter choice: ";
-
-        cin >> choice;
-        cin.ignore();
-
-        if (choice == 1) {
-            Playlist* temp = headPlaylist;
-
-            if (temp == nullptr) {
-                cout << "No playlists available\n";
+            else if (choice == 2) {
+                searchPlaylist();
+            }
+            else if (choice == 3) {
+                deletePlaylist();
+            }
+            else if (choice == 4) {
+                string oldName, newName;
+                cout << "Enter old name: ";
+                getline(cin, oldName);
+                cout << "Enter new name: ";
+                getline(cin, newName);
+                renamePlaylist(headPlaylist, oldName, newName);
+            }
+            else if (choice == 5) {
+                savePlaylists(headPlaylist);
+            }
+            else if (choice == 6) {
+                cout << "Goodbye!\n";
             }
             else {
-                cout << "\nPlaylists:\n";
-                while (temp != nullptr) {
-                    cout << "- " << temp->name
-                        << " (" << temp->songCount << " songs)\n";
-                    temp = temp->next;
-                }
+                cout << "Invalid choice\n";
             }
-        }
-        else if (choice == 2) {
-            searchPlaylist();
-        }
-        else if (choice == 3) {
-            deletePlaylist();
-        }
-        else if (choice == 4) {
-            string oldName, newName;
-            cout << "Enter old name: ";
-            getline(cin, oldName);
-            cout << "Enter new name: ";
-            getline(cin, newName);
-            renamePlaylist(headPlaylist, oldName, newName);
-        }
-        else if (choice == 5) {
-            savePlaylists(headPlaylist);
-        }
-        else if (choice == 6) {
-            cout << "Goodbye!\n";
-        }
-        else {
-            cout << "Invalid choice\n";
-        }
 
-    } while (choice != 6);
+        } while (choice != 6);
 
-    return 0;
-}
+        return 0;
+    }
