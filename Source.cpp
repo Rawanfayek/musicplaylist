@@ -318,39 +318,7 @@ void heapSort(Playlist* playlist)
 
     delete[] arr;
 }
-void insertionSort(Playlist* playlist)   // this function is for sorting the songs in the playlist based on their rating using insertion sort algorithm
-{
-    Song* sorted = nullptr;
-    Song* current = playlist->headSong;
 
-    while (current != nullptr)
-    {
-        Song* next = current->next;
-
-        if (sorted == nullptr || sorted->rating <= current->rating)
-        {
-            current->next = sorted;
-            sorted = current;
-        }
-        else
-        {
-            Song* temp = sorted;
-
-            while (temp->next != nullptr &&
-                temp->next->rating > current->rating)
-            {
-                temp = temp->next;
-            }
-
-            current->next = temp->next;
-            temp->next = current;
-        }
-
-        current = next;
-    }
-
-    playlist->headSong = sorted;
-}
 Song* searchSong(Playlist* playlist)   // this function is for searching for a song in the playlist by its title and printing its details if found
 {
     string title;
